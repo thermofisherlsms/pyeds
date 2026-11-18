@@ -507,14 +507,17 @@ class PFASScoreConverter(NumberConverter):
         if prop.Value is None:
             return None
         
-        # below threshold
+        # too bad
         if prop.Value > self.BAD_THRESHOLD:
-            return self.BAD_COLOR
-        if prop.Value < self.GOOD_THRESHOLD:
-            return self.BAD_COLOR
+            color = self.BAD_COLOR
         
-        # get gradient color
-        pos = math.log10(prop.Value / self.GOOD_THRESHOLD) / math.log10(self.BAD_THRESHOLD / self.GOOD_THRESHOLD)
-        color = interpolate_color(self.GOOD_COLOR, self.BAD_COLOR, pos)
+        # too good
+        elif prop.Value < self.GOOD_THRESHOLD:
+            color = self.BAD_COLOR
+        
+        # in range
+        else:
+            pos = math.log10(prop.Value / self.GOOD_THRESHOLD) / math.log10(self.BAD_THRESHOLD / self.GOOD_THRESHOLD)
+            color = interpolate_color(self.GOOD_COLOR, self.BAD_COLOR, pos)
         
         return 'background-color:%s"' % rgba_to_hex(*color)

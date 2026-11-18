@@ -21,7 +21,7 @@ class TraceImageConverter(ImageValueConverter):
         
         Args:
             item: pyeds.EntityItem
-                Item to convert
+                Item to convert.
             
             width: int
                 Image width.
@@ -216,3 +216,99 @@ class TraceImageConverter(ImageValueConverter):
                 raster.append(p.RT)
         
         return raster
+
+
+@register("PercentileTraceItem")
+class PercentileTraceImageConverter(ImageValueConverter):
+    """Converts percentile trace item into SVG image."""
+    
+    IMAGE_FORMAT = 'svg'
+    
+    
+    def Convert(self, item, width=800, height=200, **kwargs):
+        """
+        Converts percentile trace item into SVG image. Requires matplotlib package.
+        
+        Args:
+            item: pyeds.EntityItem
+                Item to convert.
+            
+            width: int
+                Image width.
+            
+            height: int
+                Image height.
+        
+        Returns:
+            image: str or None
+                SVG image data.
+        """
+        
+        # check modules
+        try:
+            from . import plotting
+        except ImportError:
+            return make_icon(ICON_INFO, "no matplotlib")
+        
+        # init colors
+        color_trace = "#1f77b4"
+        color_apex = "#2ca02c"
+        color_edges = "#aaaaaa"
+        
+        # init plot
+        plot = plotting.prepare(
+            x_label = "rt [min]",
+            y_label = "a.i.",
+            width = width,
+            height = height)
+        
+        # gate trace info
+        raster_ori = item.RTRaster
+        raster_perc = item.RTRaster + item.RTRaster[::-1]
+        max_y = max(item.IntensitiesP95) * 1.1
+        
+        # plot trace
+        plotting.plot(plot, raster_ori, item.IntensitiesP50, label="XIC median", linewidth=2, color=color_trace)
+        self._plot_trace_perc(plotting, plot, item.IntensitiesP5, item.IntensitiesP95, raster_perc, color=color_trace, alpha=0.2, label="XIC 5-95%")
+        self._plot_trace_perc(plotting, plot, item.IntensitiesP25, item.IntensitiesP75, raster_perc, color=color_trace, alpha=0.3, label="XIC 25-75%")
+        
+        # plot peak apex
+        apex = ((item.ApexRTP50, 0), (item.ApexRTP50, max_y))
+        plotting.lines(plot, (apex,), linewidth=2, color=color_apex, zorder=3, label="Peak apex")
+        self._plot_peak_perc(plotting, plot, item.ApexRTP5, item.ApexRTP95, max_y, color=color_apex, alpha=0.2)
+        self._plot_peak_perc(plotting, plot, item.ApexRTP25, item.ApexRTP75, max_y, color=color_apex, alpha=0.5)
+        
+        # plot peak left
+        left = ((item.LeftRTP50, 0), (item.LeftRTP50, max_y))
+        plotting.lines(plot, (left,), linewidth=1, linestyle="dashed", color=color_edges, label="Peak edges", zorder=3)
+        self._plot_peak_perc(plotting, plot, item.LeftRTP5, item.LeftRTP95, max_y, color=color_edges, alpha=0.2)
+        self._plot_peak_perc(plotting, plot, item.LeftRTP25, item.LeftRTP75, max_y, color=color_edges, alpha=0.3)
+        
+        # plot peak right
+        right = ((item.RightRTP50, 0), (item.RightRTP50, max_y))
+        plotting.lines(plot, (right,), linewidth=1, linestyle="dashed", color=color_edges, zorder=3)
+        self._plot_peak_perc(plotting, plot, item.RightRTP5, item.RightRTP95, max_y, color=color_edges, alpha=0.2)
+        self._plot_peak_perc(plotting, plot, item.RightRTP25, item.RightRTP75, max_y, color=color_edges, alpha=0.3)
+        
+        # finalize plot
+        plotting.zoom(plot, x_range=None, y_range=None)
+        plotting.margins(plot)
+        plotting.legend(plot, True, fontsize=8, loc=1)
+        
+        # make SVG image
+        return plotting.svg(plot)
+    
+    
+    def _plot_trace_perc(self, plotting, plot, top_ai, bottom_ai, raster, color, alpha, label=None):
+        """Plots trace percentile."""
+        
+        perc_trace = top_ai + bottom_ai[::-1]
+        plotting.fill(plot, raster, perc_trace, alpha=alpha, color=color, label=label)
+    
+    
+    def _plot_peak_perc(self, plotting, plot, left_rt, right_rt, max_y, color, alpha, label=None):
+        """Plots peak percentile."""
+        
+        x = (left_rt, right_rt, right_rt, left_rt)
+        y = (0, 0, max_y, max_y)
+        plotting.fill(plot, x, y, alpha=alpha, color=color, label=label)

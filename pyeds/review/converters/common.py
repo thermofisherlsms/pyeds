@@ -443,11 +443,11 @@ class TemplateConverter(StringValueConverter):
     def Convert(self, prop, **kwargs):
         """
         Converts value into string using Python formatting.
-
+        
         Args:
             prop: pyeds.PropertyValue
                 Property to convert.
-
+        
         Returns:
             str
                 Formatted value.
