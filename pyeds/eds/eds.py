@@ -615,7 +615,7 @@ class EDS(object):
         """Counts items of given data type."""
         
         # get columns
-        columns, names, ambiguous = self._get_columns(None, None, data_type)
+        columns, names, ambiguous = self._get_columns(None, None, query, data_type)
         if not query:
             columns = []
         
@@ -652,13 +652,14 @@ class EDS(object):
         data_type = self._report.GetDataType(entity)
         
         # get columns
-        columns, names, ambiguous = self._get_columns(include, exclude, data_type)
+        columns, names, ambiguous = self._get_columns(include, exclude, query, data_type)
+        selected = self._get_select_columns(columns, include, exclude)
         
         # attach view file
         needs_view = self._attach_view_file(columns)
         
         # init SQL
-        sql, values = self._sql_main_file_select(columns, data_type, names)
+        sql, values = self._sql_main_file_select(selected, data_type, names)
         
         # add view file SQL
         if needs_view:
@@ -673,7 +674,7 @@ class EDS(object):
         # yield items
         for item_data in results:
             item = EntityItem(data_type)
-            item.SetProperties(self._create_properties(columns, names, **item_data))
+            item.SetProperties(self._create_properties(selected, names, **item_data))
             item.Lock()
             yield item
         
@@ -692,13 +693,14 @@ class EDS(object):
         connection = parent.Type.GetConnection(data_type.Name)
         
         # get columns
-        columns, names, ambiguous = self._get_columns(include, exclude, data_type, connection)
+        columns, names, ambiguous = self._get_columns(include, exclude, query, data_type, connection)
+        selected = self._get_select_columns(columns, include, exclude)
         
         # attach view file
         needs_view = self._attach_view_file(columns)
         
         # init SQL
-        sql, values = self._sql_main_file_select(columns, data_type, names)
+        sql, values = self._sql_main_file_select(selected, data_type, names)
         
         # add link IDs
         buff = []
@@ -726,7 +728,7 @@ class EDS(object):
         # yield items
         for item_data in results:
             item = EntityItem(data_type, connection)
-            item.SetProperties(self._create_properties(columns, names, **item_data))
+            item.SetProperties(self._create_properties(selected, names, **item_data))
             item.Lock()
             yield item
         
@@ -807,7 +809,7 @@ class EDS(object):
         data_type = self._report.GetDataType(entity)
         
         # get columns
-        columns, names, ambiguous = self._get_columns(include, exclude, data_type)
+        columns, names, ambiguous = self._get_columns(include, exclude, None, data_type)
         
         # attach view file
         needs_view = self._attach_view_file(columns)
@@ -852,11 +854,8 @@ class EDS(object):
         # get data type
         data_type = self._report.GetDataType(items[0].Type.Name)
         
-        # get IDs
-        id_columns = [c for c in data_type.IDColumns]
-        
         # get columns
-        columns, names, ambiguous = self._get_columns(include, id_columns, data_type)
+        columns, names, ambiguous = self._get_columns(include, None, None, data_type)
         
         # attach view file
         needs_view = self._attach_view_file(columns)
@@ -1114,11 +1113,8 @@ class EDS(object):
         # get data type
         data_type = self._report.GetDataType(items[0].Type.Name)
         
-        # get IDs
-        id_columns = [c for c in data_type.IDColumns]
-        
         # get columns
-        columns, names, ambiguous = self._get_columns(include, id_columns, data_type)
+        columns, names, ambiguous = self._get_columns(include, None, None, data_type)
         
         # attach view file
         needs_view = self._attach_view_file(columns)
@@ -1197,15 +1193,30 @@ class EDS(object):
         return EDSQuery(query)
     
     
-    def _get_columns(self, include, exclude, *sources):
+    def _get_columns(self, include, exclude, query, *sources):
         """Gets columns to be selected and all available column names."""
         
+        # init response
         columns = []
         names = {}
         ambiguous = False
         
+        # init unique buffs
         include = set(include) if include else set()
         exclude = set(exclude) if exclude else set()
+        queried = set()
+        
+        # extract query columns
+        if query is not None:
+            
+            # init query
+            if not isinstance(query, EDSQuery):
+                query = EDSQuery(query)
+            
+            # extract columns
+            for parts in query.extract("column"):
+                name = parts[0] if len(parts) == 1 else parts[1]
+                queried.add(name)
         
         # use all sources
         for source in sources:
@@ -1213,7 +1224,7 @@ class EDS(object):
             # get alias
             alias = source.T_ALIAS + "."
             
-            # process names
+            # process columns
             for column in source.Columns:
                 
                 # already exists
@@ -1231,24 +1242,66 @@ class EDS(object):
                 if column.DisplayName and column.DisplayName not in names:
                     names[column.DisplayName] = name
                 
-                # skip if not available
+                # check if required
+                is_included = column.ColumnName in include or column.DisplayName in include
+                is_excluded = column.ColumnName in exclude or column.DisplayName in exclude
+                is_queried = column.ColumnName in queried or column.DisplayName in queried
+                is_required = column.IsIDColumn or is_queried or (is_included and not is_excluded)
+                
+                # skip unavailable columns unless required
                 if not column.IsAvailable or not source.IsAvailable:
+                    if is_required:
+                        raise ValueError("Column is not available! --> '%s'" % column.ColumnName)
                     continue
                 
-                # allways add IDs
-                if column.IsIDColumn:
+                # keep required
+                if is_required:
                     columns.append(column)
                     continue
                 
                 # check excluded
-                if column.ColumnName in exclude or column.DisplayName in exclude:
+                if is_excluded:
                     continue
                 
-                # add selected columns or all if none selected
-                if not include or column.ColumnName in include or column.DisplayName in include:
+                # keep remaining columns if unrestricted
+                if not include:
                     columns.append(column)
         
+        # check if all columns were recognized
+        unknown = (include | exclude | queried) - names.keys()
+        if unknown:
+            raise KeyError("Unknown column! --> '%s'" % sorted(unknown)[0])
+        
         return columns, names, ambiguous
+    
+    
+    def _get_select_columns(self, columns, include, exclude):
+        """Gets requested output columns only, while keeping IDs."""
+        
+        # init unique buffs
+        include = set(include or ())
+        exclude = set(exclude or ())
+        selected = []
+        
+        # process columns
+        for column in columns:
+            
+            # keep IDs
+            if column.IsIDColumn:
+                selected.append(column)
+                continue
+            
+            # skip excluded
+            if column.ColumnName in exclude or column.DisplayName in exclude:
+                continue
+            
+            # skip if not included
+            if include and column.ColumnName not in include and column.DisplayName not in include:
+                continue
+            
+            selected.append(column)
+        
+        return selected
     
     
     def _replace_entity_names(self, original):
@@ -1408,15 +1461,11 @@ class EDS(object):
     def _attach_view_file(self, columns):
         """Attaches the view file if needed."""
         
-        # check if view file exists
-        if not self._report.HasViewFile():
-            return False
-        
         # check if needed
         if not any(c.IsInViewFile for c in columns):
             return False
         
-        # attach view file
+        # attach view file (IOError if missing)
         self._report.AttachViewFile()
         
         return True
