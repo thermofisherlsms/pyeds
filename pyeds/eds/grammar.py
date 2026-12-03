@@ -183,6 +183,9 @@ class Grammar(object):
         # search tree
         for item in tree:
             
+            if not isinstance(item, (list, tuple)) or not item:
+                continue
+            
             name = item[0]
             value = item[1:]
             

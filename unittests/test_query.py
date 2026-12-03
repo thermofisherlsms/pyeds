@@ -272,6 +272,22 @@ class TestCase(unittest.TestCase):
         self.assertEqual(query['limit'], "")
 
 
+    def test_extract_columns(self):
+        """Tests whether EDSQuery extracts columns correctly."""
+
+        query = pyeds.eds.EDSQuery("Name != ''")
+        self.assertEqual(query.extract("column"), [["Name"]])
+
+        query = pyeds.eds.EDSQuery('Name = ""')
+        self.assertEqual(query.extract("column"), [["Name"]])
+
+        query = pyeds.eds.EDSQuery("Name = 'Checked' ORDER BY Checked DESC")
+        self.assertEqual(query.extract("column"), [["Name"], ["Checked"]])
+
+        query = pyeds.eds.EDSQuery("'Review State' = 1 ORDER BY Checked")
+        self.assertEqual(query.extract("column"), [["'", "Review State", "'"], ["Checked"]])
+
+
 # run test case
 if __name__ == "__main__":
     unittest.main(verbosity=2)
