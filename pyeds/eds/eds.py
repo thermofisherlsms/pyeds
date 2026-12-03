@@ -464,8 +464,8 @@ class EDS(object):
         # check items and get properties to update
         items, properties = self._check_items_to_update(items, properties)
         
-        # no properties
-        if not properties:
+        # no changed items or properties
+        if not items or not properties:
             return
         
         # update items
