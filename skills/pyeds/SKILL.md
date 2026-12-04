@@ -73,6 +73,8 @@ and `data.pdResult` stand for user-supplied files; no sample databases are bundl
 2. **Use context managers:** `with pyeds.EDS(path) as eds:`.
 3. **Push work into the database.** Filter with `query`, sort with `order` and
    `desc`, and page with `limit` and `offset` instead of filtering in Python.
+   For `Count` and `CountConnections`, pass only filtering conditions in
+   `query`; it must not contain `ORDER BY`, `LIMIT` or `OFFSET` clauses.
 4. **Read only what you need.** Use `properties=[...]` (IDs are added
    automatically), `properties=[]` for IDs only, or `exclude=[...]` to skip
    heavy binary columns such as `Spectrum`, `Trace`, `PeakModel`, `MolStructure`
@@ -89,7 +91,7 @@ import pyeds
 
 with pyeds.EDS("data.cdResult") as eds:
 
-    # count (optionally filtered)
+    # count (optionally filtered; no ORDER BY, LIMIT or OFFSET clauses)
     n_all = eds.Count("ConsolidatedUnknownCompoundItem")
     n_named = eds.Count("ConsolidatedUnknownCompoundItem", query="Name IS NOT NULL AND Name != ''")
 
@@ -199,8 +201,8 @@ with pyeds.EDS("data.pdResultDetails") as details:
   `'RT [min]' > 3.8` or `Name = 'Caffeine'`. Quoted text may contain only
   letters, digits, spaces and `-_%.()[]+#/:`. Commas, apostrophes and non-ASCII
   characters aren't allowed, so filter such values in Python instead.
-- An optional tail is allowed: `ORDER BY MaxArea DESC, RetentionTime LIMIT 10 OFFSET 20`.
-  If the query contains `ORDER BY`, `LIMIT` or `OFFSET`, the matching keyword
+- Read queries allow an optional tail: `ORDER BY MaxArea DESC, RetentionTime LIMIT 10 OFFSET 20`.
+  If a read query contains `ORDER BY`, `LIMIT` or `OFFSET`, the matching keyword
   arguments are ignored.
 - Booleans are `0` or `1` (`Checked = 1`). Enums use integer values
   (`MSOrder = 2`). Per-file maps (`Area`, `Tags`) and binary columns can't be
@@ -290,8 +292,9 @@ For details, see [references/editing.md](references/editing.md).
   Compounds to XIC Traces goes through Filled Gaps in the sample file. Prefer
   explicit paths, and use `via` to disambiguate.
 - `order=` accepts a single property name. For multi-column sorting, use
-  `query="... ORDER BY A DESC, B"`. `Count` and `CountConnections` use only
-  filtering conditions and ignore `ORDER BY`, `LIMIT` and `OFFSET`.
+  `query="... ORDER BY A DESC, B"` in reads. Before reusing a read query for
+  `Count` or `CountConnections`, remove any `ORDER BY`, `LIMIT` and `OFFSET`
+  clauses.
 - `ReadMany` runs one query per ID. For large sets of simple IDs, prefer `Read`
   with `query="ID IN (...)"`.
 - Register custom value converters **before** you create `EDS` or `Report`.

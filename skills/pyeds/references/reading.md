@@ -20,8 +20,8 @@ an `EDS` and a `Review` together.
 
 | Method | Returns | Notes |
 | --- | --- | --- |
-| `Count(entity, query=None)` | `int` | Number of matching items. Ignores query sorting and paging. |
-| `CountConnections(entity1, entity2, query=None)` | `int` | Number of matching link rows between two entities. Ignores query sorting and paging. |
+| `Count(entity, query=None)` | `int` | Number of matching items. Query must contain only filtering conditions; no `ORDER BY`, `LIMIT` or `OFFSET` clauses. |
+| `CountConnections(entity1, entity2, query=None)` | `int` | Number of matching link rows between two entities. Query must contain only filtering conditions; no `ORDER BY`, `LIMIT` or `OFFSET` clauses. |
 | `Read(entity, query=None, properties=None, exclude=None, order=None, desc=False, limit=None, offset=0)` | generator of `EntityItem` | Main reading method. |
 | `ReadConnected(entity, parent, query=None, properties=None, exclude=None, order=None, desc=False, limit=None, offset=0)` | generator of `EntityItem` | Items of `entity` connected to the `parent` item. Connection properties are merged into each item. |
 | `ReadHierarchy(path, parent=None, keep=None, queries=None, properties=None, excludes=None, orders=None, descs=None, limits=None, offsets=None)` | generator of `EntityItem` with `Children` | Multi-level tree along `path`. |
@@ -257,20 +257,22 @@ Rules and limits:
   can't be filtered in queries.
 - For `ReadConnected` and `ReadHierarchy`, the queries can also use connection
   properties, for example `MzLibraryMatchFactor > 90`.
-- `ORDER BY`, `LIMIT` and `OFFSET` inside the query override the `order`, `desc`,
-  `limit` and `offset` arguments. `Count` and `CountConnections` use only the
-  filtering conditions and ignore all three clauses, including their sorting
-  columns. The complete query must still have valid syntax.
+- For reads, `ORDER BY`, `LIMIT` and `OFFSET` inside the query override the
+  `order`, `desc`, `limit` and `offset` arguments.
+- For `Count` and `CountConnections`, `query` must not contain `ORDER BY`,
+  `LIMIT` or `OFFSET` clauses. Pass only filtering conditions, or omit `query`
+  to count all items or connections. Remove sorting and paging clauses before
+  reusing a read query for a count.
 - Double quotes work the same way as single quotes.
 
-Examples:
+Examples of filter-only queries suitable for counts:
 
 ```python
 queries = [
     "MaxArea > 1e8 AND (RetentionTime < 2 OR RetentionTime > 4.5)",
     "'RT [min]' > 3.8 AND 'Calc. MW' < 400",
     "Name LIKE '%caff%'",
-    "Name IS NOT NULL AND Name != '' ORDER BY MaxArea DESC LIMIT 5",
+    "Name IS NOT NULL AND Name != ''",
     "ID IN (1, 5, 20)",
 ]
 
