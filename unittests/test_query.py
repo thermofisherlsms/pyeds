@@ -148,6 +148,22 @@ class TestCase(unittest.TestCase):
         self.assertEqual(query['limit'], "")
     
     
+    def test_contains(self):
+        """Tests whether flags queries require all mask bits."""
+        
+        query = pyeds.eds.EDSQuery("Flags CONTAINS 2").parse()
+        self.assertEqual(query['constraint'], "(Flags & ?) = ?")
+        self.assertEqual(query['values'], [2, 2])
+        self.assertEqual(query['orderby'], "")
+        self.assertEqual(query['limit'], "")
+        
+        query = pyeds.eds.EDSQuery("Flags NOT CONTAINS 2").parse()
+        self.assertEqual(query['constraint'], "(Flags & ?) != ?")
+        self.assertEqual(query['values'], [2, 2])
+        self.assertEqual(query['orderby'], "")
+        self.assertEqual(query['limit'], "")
+    
+    
     def test_order(self):
         """Tests whether EDSQuery works correctly."""
         
@@ -270,20 +286,20 @@ class TestCase(unittest.TestCase):
         self.assertEqual(query['values'], ['1'])
         self.assertEqual(query['orderby'], "")
         self.assertEqual(query['limit'], "")
-
-
+    
+    
     def test_extract_columns(self):
         """Tests whether EDSQuery extracts columns correctly."""
-
+        
         query = pyeds.eds.EDSQuery("Name != ''")
         self.assertEqual(query.extract("column"), [["Name"]])
-
+        
         query = pyeds.eds.EDSQuery('Name = ""')
         self.assertEqual(query.extract("column"), [["Name"]])
-
+        
         query = pyeds.eds.EDSQuery("Name = 'Checked' ORDER BY Checked DESC")
         self.assertEqual(query.extract("column"), [["Name"], ["Checked"]])
-
+        
         query = pyeds.eds.EDSQuery("'Review State' = 1 ORDER BY Checked")
         self.assertEqual(query.extract("column"), [["'", "Review State", "'"], ["Checked"]])
 
