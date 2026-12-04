@@ -200,7 +200,7 @@ class EDS(object):
             properties: (str,) or None
                 Names of properties to read. Note that ID properties are always
                 retrieved. If set to None, all available properties are
-                retrieved.
+                retrieved. An empty selection retrieves only ID properties.
             
             exclude: (str,) or None
                 Names of properties to ignore.
@@ -252,7 +252,7 @@ class EDS(object):
             properties: (str,) or None
                 Names of properties to read. Note that ID properties are always
                 retrieved. If set to None, all available properties are
-                retrieved.
+                retrieved. An empty selection retrieves only ID properties.
             
             exclude: (str,) or None
                 Names of properties to ignore.
@@ -321,7 +321,8 @@ class EDS(object):
             properties: {str:(str,),}
                 Specific properties to be read for individual data types.
                 Note that ID properties are always retrieved. If not provided
-                all the properties are retrieved.
+                all the properties are retrieved. An empty selection for a data
+                type retrieves only its ID properties.
             
             excludes: {str:(str,),}
                 Specific properties to be ignored for individual data types.
@@ -403,7 +404,7 @@ class EDS(object):
             properties: (str,) or None
                 Names of properties to read. Note that ID properties are always
                 retrieved. If set to None, all available properties are
-                retrieved.
+                retrieved. An empty selection retrieves only ID properties.
             
             exclude: (str,) or None
                 Names of properties to ignore.
@@ -752,7 +753,7 @@ class EDS(object):
         include = includes.get(entity, None)
         exclude = excludes.get(entity, None)
         
-        # use just ID columns if to keep
+        # use just ID columns for skipped levels
         if entity not in keep and include is None and len(path) != 1:
             include = []
         
@@ -1202,6 +1203,7 @@ class EDS(object):
         ambiguous = False
         
         # init unique buffs
+        unrestricted = include is None
         include = set(include) if include else set()
         exclude = set(exclude) if exclude else set()
         queried = set()
@@ -1264,7 +1266,7 @@ class EDS(object):
                     continue
                 
                 # keep remaining columns if unrestricted
-                if not include:
+                if unrestricted:
                     columns.append(column)
         
         # check if all columns were recognized
@@ -1279,6 +1281,7 @@ class EDS(object):
         """Gets requested output columns only, while keeping IDs."""
         
         # init unique buffs
+        unrestricted = include is None
         include = set(include or ())
         exclude = set(exclude or ())
         selected = []
@@ -1296,7 +1299,7 @@ class EDS(object):
                 continue
             
             # skip if not included
-            if include and column.ColumnName not in include and column.DisplayName not in include:
+            if not unrestricted and column.ColumnName not in include and column.DisplayName not in include:
                 continue
             
             selected.append(column)

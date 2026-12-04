@@ -57,6 +57,27 @@ class TestCase(unittest.TestCase):
                 self.assertFalse(item.HasProperty("Structure"))
     
     
+    def test_read_empty_properties(self):
+        """Tests whether Read retrieves only IDs for an empty selection."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # get ID columns
+            data_type = eds.Report.GetDataType("Compounds")
+            id_columns = [c.ColumnName for c in data_type.IDColumns]
+            
+            # check unrestricted selection
+            expected = list(eds.Read("Compounds", properties=None, order="ID", limit=3))
+            self.assertTrue(expected)
+            self.assertTrue(expected[0].HasProperty("Name"))
+            
+            # check empty selection and excluded IDs
+            items = list(eds.Read("Compounds", properties=[], exclude=id_columns, order="ID", limit=3))
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, set(id_columns))
+    
+    
     def test_read_exclude(self):
         """Tests whether Read works correctly."""
         

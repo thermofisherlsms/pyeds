@@ -70,6 +70,29 @@ class TestCase(unittest.TestCase):
                 self.assertFalse(item.HasProperty("Checked"))
     
     
+    def test_read_view_empty_properties(self):
+        """Tests whether IDs-only reads support view filtering and sorting."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # check filtered selection
+            query = "Checked = 1 ORDER BY Checked DESC, ID"
+            expected = list(eds.Read("Compounds", properties=["ID", "Checked"], query=query))
+            self.assertTrue(expected)
+            items = list(eds.Read("Compounds", properties=[], exclude=["Checked"], query=query))
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, {"ID"})
+            
+            # check sorted selection
+            query = "ORDER BY Checked DESC, ID"
+            expected = list(eds.Read("Compounds", properties=["ID", "Checked"], query=query, limit=3))
+            items = list(eds.Read("Compounds", properties=[], query=query, limit=3))
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, {"ID"})
+    
+    
     def test_read_view_display_name(self):
         """Tests whether Read accepts display names for unselected view properties."""
         
@@ -114,6 +137,29 @@ class TestCase(unittest.TestCase):
                 self.assertFalse(item.HasProperty("Checked"))
     
     
+    def test_read_connected_empty_properties(self):
+        """Tests whether IDs-only connected reads retain composite IDs."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # get parent and ID columns
+            parent = next(eds.Read("Compounds", properties=["ID"], query="ID = 1"))
+            data_type = eds.Report.GetDataType("UnknownCompoundInstanceItem")
+            id_columns = [c.ColumnName for c in data_type.IDColumns]
+            
+            # get expected items
+            query = "Checked = 0 ORDER BY Checked DESC, WorkflowID, ID"
+            expected = list(eds.ReadConnected(data_type.Name, parent, properties=["ID", "Checked"], query=query))
+            self.assertTrue(expected)
+            
+            # check empty selection and excluded IDs
+            items = list(eds.ReadConnected(data_type.Name, parent, properties=[], exclude=id_columns, query=query))
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            for item in items:
+                self.assertEqual(len(item.IDs), 2)
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, set(id_columns))
+    
+    
     def test_read_hierarchy_view_filter_unselected(self):
         """Tests whether ReadHierarchy can filter unselected view properties."""
         
@@ -137,6 +183,48 @@ class TestCase(unittest.TestCase):
                 self.assertFalse(item.HasProperty("Checked"))
     
     
+    def test_read_hierarchy_empty_properties(self):
+        """Tests whether hierarchy levels support IDs-only selections."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # get expected items
+            path = ["Compounds", "UnknownCompoundInstanceItem"]
+            queries = {path[0]: "ID = 1", path[1]: "Checked = 0 ORDER BY Checked DESC, WorkflowID, ID"}
+            expected = list(eds.ReadHierarchy(path, queries=queries, properties={path[0]: ["ID"], path[1]: ["ID", "Checked"]}))
+            self.assertTrue(expected[0].Children)
+            
+            # check empty selections
+            items = list(eds.ReadHierarchy(path, queries=queries, properties={path[0]: [], path[1]: []}))
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            self.assertEqual([item.IDs for item in items[0].Children], [item.IDs for item in expected[0].Children])
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, {"ID"})
+                for child in item.Children:
+                    self.assertEqual({p.Type.ColumnName for p in child.Properties}, {"WorkflowID", "ID"})
+    
+    
+    def test_read_hierarchy_skipped_properties(self):
+        """Tests whether skipped hierarchy levels avoid unnecessary view joins."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # get expected items
+            path = ["Compounds", "UnknownCompoundInstanceItem"]
+            parent = next(eds.Read(path[0], properties=["ID"], query="ID = 1"))
+            expected = list(eds.ReadConnected(path[1], parent, properties=["ID"]))
+            self.assertTrue(expected)
+            
+            # check skipped parent and empty child selection
+            with patch.object(eds.Report, "AttachViewFile", wraps=eds.Report.AttachViewFile) as attach:
+                items = list(eds.ReadHierarchy(path, keep=[path[1]], queries={path[0]: "ID = 1"}, properties={path[1]: []}))
+                attach.assert_not_called()
+            
+            self.assertEqual([item.IDs for item in items], [item.IDs for item in expected])
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, {"WorkflowID", "ID"})
+    
+    
     def test_read_main_columns_without_view_joins(self):
         """Tests whether Read avoids view joins for main-file properties and literals."""
         
@@ -144,6 +232,7 @@ class TestCase(unittest.TestCase):
             
             # check view attachment
             with patch.object(eds.Report, "AttachViewFile", wraps=eds.Report.AttachViewFile) as attach:
+                list(eds.Read("Compounds", properties=[], limit=3))
                 list(eds.Read("Compounds", properties=["Name"], query="Name != ''", order="ID", limit=3))
                 list(eds.Read("Compounds", properties=["Name"], query="Name = 'Checked'", order="ID", limit=3))
                 attach.assert_not_called()
@@ -208,7 +297,7 @@ class TestCase(unittest.TestCase):
             # check empty selection
             items = list(eds.Read("Compounds", properties=[], limit=1))
             self.assertTrue(items)
-            self.assertFalse(items[0].HasProperty("Name"))
+            self.assertEqual({p.Type.ColumnName for p in items[0].Properties}, {"ID"})
     
     
     def test_read_id_column_unavailable(self):
@@ -225,6 +314,9 @@ class TestCase(unittest.TestCase):
             # check excluded ID
             with self.assertRaisesRegex(ValueError, "Column.*ID"):
                 list(eds.Read("Compounds", properties=["Name"], exclude=["ID"], limit=1))
+            
+            with self.assertRaisesRegex(ValueError, "Column.*ID"):
+                list(eds.Read("Compounds", properties=[], exclude=["ID"], limit=1))
     
     
     def test_read_main_column_unavailable(self):

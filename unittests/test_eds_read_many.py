@@ -59,6 +59,24 @@ class TestCase(unittest.TestCase):
                 self.assertFalse(item.HasProperty("LeftRT"))
     
     
+    def test_read_many_empty_properties(self):
+        """Tests whether ReadMany retrieves only IDs for an empty selection."""
+        
+        with pyeds.EDS(self.result_file) as eds:
+            
+            # get ID columns and items
+            data_type = eds.Report.GetDataType("ChromatogramPeakItem")
+            id_columns = [c.ColumnName for c in data_type.IDColumns]
+            ids = [item.IDs for item in eds.Read("ChromatogramPeakItem", properties=["ApexRT"], limit=3)]
+            self.assertTrue(ids)
+            
+            # check empty selection and excluded IDs
+            items = list(eds.ReadMany("ChromatogramPeakItem", ids, properties=[], exclude=id_columns))
+            self.assertEqual([item.IDs for item in items], ids)
+            for item in items:
+                self.assertEqual({p.Type.ColumnName for p in item.Properties}, set(id_columns))
+    
+    
     def test_read_many_exclude(self):
         """Tests whether ReadMany works correctly."""
         
