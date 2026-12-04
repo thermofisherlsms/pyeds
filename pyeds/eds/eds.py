@@ -556,7 +556,7 @@ class EDS(object):
                 True if connection exists, False otherwise.
         """
         
-        return self._report.HasConnection(entity)
+        return self._report.HasConnection(entity1, entity2)
     
     
     def _get_paths(self, data_type1, data_type2, best_length, _length=1, _visited=None):

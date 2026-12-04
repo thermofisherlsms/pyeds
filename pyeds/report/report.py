@@ -274,7 +274,7 @@ class Report(object):
                 True if connection exists, False otherwise.
         """
         
-        if not self.HasDataType(data_type_name_1) or not not self.HasDataType(data_type_name_2):
+        if not self.HasDataType(data_type_name_1) or not self.HasDataType(data_type_name_2):
             return False
         
         return self.GetDataType(data_type_name_1).HasConnection(data_type_name_2)
