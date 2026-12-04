@@ -222,6 +222,7 @@ validates every query and maps property names to the real columns.
 | Comparison | `=`, `!=`, `<`, `<=`, `>`, `>=` |
 | Pattern | `LIKE '%ine'`, `NOT LIKE 'PEG%'` (`%` matches any sequence, `_` matches one character; case-insensitive) |
 | Set | `ID IN (1, 2, 3)`, `Name NOT IN ('A', 'B')` |
+| Flags | `BestHitType CONTAINS 2`, `BestHitType NOT CONTAINS 2` |
 | Null | `IS NULL`, `IS NOT NULL` |
 | Logic | `AND`, `OR`, `( ... )` |
 | Tail | `ORDER BY col [ASC/DESC], col2 ...`, `LIMIT n`, `OFFSET m` (in this order, at the end) |
@@ -243,8 +244,12 @@ Rules and limits:
 - Unknown names raise `KeyError("Unknown column in query!")`.
 - Booleans: `Checked = 1`. Enums: integer values (`MSOrder = 2`,
   `Polarity = 1`). Look up the values with `item.MSOrder.Type.Elements` or in
-  `Summary`. Flags enums can't be tested for a single flag in a query, so filter
-  them in Python with `value.Contains(flag)`.
+  `Summary`. Equality remains exact. For flag membership, use
+  `BestHitType CONTAINS 2` or `BestHitType NOT CONTAINS 2`. A combined mask
+  requires all its bits; the negated operator matches when any required bit is
+  missing. A zero mask means equality with zero, and its negation means nonzero.
+  NULL values match neither operator unless explicitly included with `IS NULL`.
+  Masks must be signed 64-bit integers; flag display names are not accepted.
 - Per-file maps (`Area`, `Tags`) and binary columns (`Spectrum`, `Trace`, ...)
   can't be filtered in queries.
 - For `ReadConnected` and `ReadHierarchy`, the queries can also use connection

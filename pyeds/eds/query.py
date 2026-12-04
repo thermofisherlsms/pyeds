@@ -22,8 +22,11 @@ _GRAMMAR = Grammar(
     # define IN
     inside = r'IN \( sequence \) | NOT IN \( sequence \)',
     
+    # define flags
+    contains = r'CONTAINS value | NOT CONTAINS value',
+    
     # define constraint
-    statement = r'column op value | column inside | column null',
+    statement = r'column op value | column inside | column null | column contains',
     group = r'\( constraint \)',
     constraint = 'group log constraint | statement log constraint | group | statement',
     
@@ -352,6 +355,10 @@ class EDSQuery(Query):
             elif elm_name == 'inside':
                 sql, values = self._parse_inside(elm)
             
+            # parse flags statement
+            elif elm_name == 'contains':
+                return self._parse_contains(column, elm)
+            
             # parse NULL statement
             elif elm_name == 'null':
                 sql = self._parse_null(elm)
@@ -406,6 +413,38 @@ class EDSQuery(Query):
             raise KeyError("Incorrect IN element! --> '%s'" % in_elm)
         
         return sql, values
+    
+    
+    def _parse_contains(self, column, con_elm):
+        """Parses flags containment into SQL."""
+        
+        # check element
+        if con_elm[0] != 'contains':
+            raise KeyError("Incorrect element! --> '%s'" % con_elm[0])
+        
+        # parse value
+        value = self._parse_value(con_elm[-1])
+        
+        # get integer mask
+        try:
+            mask = int(value)
+        except ValueError:
+            raise ValueError("Flag mask must be an integer! --> '%s'" % value) from None
+        
+        # check SQLite integer range
+        if not -(1 << 63) <= mask < (1 << 63):
+            raise ValueError("Flag mask is outside signed 64-bit range! --> '%s'" % value)
+        
+        # get comparison
+        comparison = '!=' if con_elm[1] == 'NOT' else '='
+        
+        # compare zero directly
+        if mask == 0:
+            return ["%s %s ?" % (column, comparison)], [mask]
+        
+        # require all mask bits
+        sql = "(%s & ?) %s ?" % (column, comparison)
+        return [sql], [mask, mask]
     
     
     def _parse_null(self, null_elm):

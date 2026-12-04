@@ -26,7 +26,10 @@ print([(e.Value, e.DisplayName) for e in v.Type.Elements])   # all possible valu
   for flags enums. `v.Type.Elements` holds all defined elements.
 - `v.Type.IsFlagsEnum` tells you whether the enum is a flags enum. For flags,
   `v.Contains(x)` or `x in v` tests one flag.
-- In queries, use the integer value: `MSOrder = 2`.
+- In queries, use the integer value: `MSOrder = 2`. Equality remains exact.
+  For flags, `BestHitType CONTAINS 2` tests inclusion of all mask bits and
+  `NOT CONTAINS` negates it. A zero mask matches only zero. Use signed 64-bit
+  integer masks; NULL values match neither operator.
 
 ## Distribution maps: `DataDistributionValue`
 

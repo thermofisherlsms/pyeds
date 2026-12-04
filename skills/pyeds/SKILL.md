@@ -205,6 +205,9 @@ with pyeds.EDS("data.pdResultDetails") as details:
 - Booleans are `0` or `1` (`Checked = 1`). Enums use integer values
   (`MSOrder = 2`). Per-file maps (`Area`, `Tags`) and binary columns can't be
   filtered.
+- Flags enums accept `CONTAINS` and `NOT CONTAINS` with signed 64-bit integer
+  masks. `BestHitType CONTAINS 2` requires flag `2`; a combined mask requires
+  all its bits. A zero mask matches only zero. NULL matches neither operator.
 - Connection properties can be used in `ReadConnected` and `ReadHierarchy`
   queries for the child entity.
 - Syntax errors raise `ValueError`. Unknown column names raise `KeyError`.
@@ -286,8 +289,6 @@ For details, see [references/editing.md](references/editing.md).
   explicit paths, and use `via` to disambiguate.
 - `order=` accepts a single property name. For multi-column sorting, use
   `query="... ORDER BY A DESC, B"`. `Count` ignores `ORDER BY` and `LIMIT`.
-- Flags enums (for example `BestHitType`) match exact values in queries. To test
-  a single flag, filter in Python with `value.Contains(flag)`.
 - `ReadMany` runs one query per ID. For large sets of simple IDs, prefer `Read`
   with `query="ID IN (...)"`.
 - Register custom value converters **before** you create `EDS` or `Report`.
