@@ -6,7 +6,7 @@ from .converter import register, ValueConverter
 from ..binary import Binary
 
 # define constants
-MOL_PATTERN = re.compile("(?:^(?:(?:\d| ){3}){11}.{0,6}){1}[\s\S]*", re.M)
+MOL_PATTERN = re.compile(r"(?:^(?:(?:\d| ){3}){11}.{0,6}){1}[\s\S]*", re.M)
 
 
 @register("BC434B48-7273-488B-8590-BB32AEB9712C")

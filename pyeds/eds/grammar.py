@@ -12,7 +12,7 @@ class Grammar(object):
     """
     
     
-    def __init__(self, rules={}, whitespace="\s*", **kw_rules):
+    def __init__(self, rules={}, whitespace=r"\s*", **kw_rules):
         """
         Initializes a new instance of Grammar.
         

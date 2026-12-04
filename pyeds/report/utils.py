@@ -5,10 +5,10 @@ import re
 import math
 
 # init constants
-FORMAT_FLOAT_F = re.compile("^F(\d+)$")
-FORMAT_FLOAT_E = re.compile("^0\.(0+)e-0$")
-FORMAT_FLOAT_D = re.compile("^0\.(0+)$")
-FORMAT_FLOAT_H = re.compile("^0\.(#+)$")
+FORMAT_FLOAT_F = re.compile(r"^F(\d+)$")
+FORMAT_FLOAT_E = re.compile(r"^0\.(0+)e-0$")
+FORMAT_FLOAT_D = re.compile(r"^0\.(0+)$")
+FORMAT_FLOAT_H = re.compile(r"^0\.(#+)$")
 
 
 def rgba_from_argb_int(color):
