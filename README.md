@@ -138,6 +138,14 @@ or
 
 ```$ pip install .```
 
+## AI Agent Skill
+
+The *skills/pyeds* folder contains an [Agent Skill](https://agentskills.io) that helps AI coding agents (e.g. GitHub
+Copilot, Claude Code) use the *PyEDS* library correctly. It contains the main *SKILL.md* instructions, detailed
+references (reading, schema, values, review, editing, scripting) and a read-only schema inspector script.
+
+See [installation and usage instructions](skills/README.md) for setting up the skill and running the schema inspector.
+
 ## Disclaimer
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
