@@ -14,6 +14,23 @@ class TestCase(unittest.TestCase):
         self.result_file = r"./data.cdResult"
     
     
+    def test_init(self):
+        """Tests whether construction loads metadata before entering a context."""
+        
+        # init eds
+        eds = pyeds.EDS(self.result_file)
+        
+        # check metadata before opening a query connection
+        self.assertTrue(eds.HasEntity("Compounds"))
+        self.assertTrue(eds.Report.GetDataType("Compounds").HasColumn("Name"))
+        
+        # check repeated contexts
+        with eds:
+            self.assertEqual(eds.Count("Compounds"), 1241)
+        with eds:
+            self.assertEqual(eds.Count("Compounds"), 1241)
+    
+    
     def test_read(self):
         """Tests whether Read works correctly."""
         
