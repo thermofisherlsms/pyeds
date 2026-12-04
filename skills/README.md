@@ -60,8 +60,9 @@ python "<skill-dir>/scripts/inspection.py" "<result-file>"
 python "<skill-dir>/scripts/inspection.py" "<result-file>" -e Compounds -s
 ```
 
-The first command lists available entities and counts. The second shows the columns, connections and three sample
-rows for `Compounds`.
+The first command lists available entities and counts. The second shows the columns, their availability,
+connections and three sample rows for `Compounds`. A column marked `Available=False` is defined in the schema
+but cannot currently be selected or used for filtering.
 
 The inspector reads the result without modifying it. Use `--help` to list its options, or see
 [schema.md](pyeds/references/schema.md) for workflows, enum values, distribution maps and schema paths.

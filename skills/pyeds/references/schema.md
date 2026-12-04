@@ -22,6 +22,9 @@ python "<skill-dir>/scripts/inspection.py" "<result-file>" --maps              #
 ```
 
 `ENTITY` may be a real name or a display name. The script only reads the file.
+The column table includes `Available`: `False` marks a defined column whose
+backing storage or owning entity is unavailable. Such columns cannot be
+explicitly selected or used for filtering.
 
 ## Report
 
@@ -59,6 +62,7 @@ for dt in sorted(report.DataTypes, key=lambda d: d.Name):
 | `IDColumns` | ID columns in ID order (matches `item.IDs`). |
 | `Columns` | All `PropertyColumn`s. |
 | `Connections` | Direct `DataTypeConnection`s. |
+| `IsAvailable` | Whether the entity's backing table is available. |
 | `GetColumn(name)`, `HasColumn(name)` | Look up a column by real or display name. |
 | `GetColumns(data_purpose=None)` | Columns, optionally filtered by data purpose. |
 | `GetConnection(name)`, `HasConnection(name)` | Direct connection to another entity. |
@@ -89,6 +93,7 @@ for conn in dt.Connections:
 | `FormatString` | Display format, for example `F5`. |
 | `IsIDColumn` | `True` for ID columns. |
 | `IsInViewFile` | `True` if the value is stored in the view file (`Checked`, `Tags`). |
+| `IsAvailable` | Whether the column's backing storage is available. Its owning entity must also be available. |
 
 To find a column by meaning rather than by name:
 

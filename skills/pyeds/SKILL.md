@@ -274,7 +274,9 @@ Rules:
   backup and `Update` when nothing changed.
 - `Check` and `Tag` raise `ValueError` if the item doesn't have the `Checked` or
   `Tags` property, either because it wasn't read or because the entity doesn't
-  support it. Checks and tags are stored in the view file, so `Update` raises
+  support it. Use `item.HasProperty("Checked")` or `item.HasProperty("Tags")`
+  to check the loaded item. Checks and tags are stored in the view file, so
+  `Update` raises
   `ValueError` if that file is missing.
 - `item.Tags` is `None` when no tag is set.
 - Close the file in Compound Discoverer or Proteome Discoverer before writing.
@@ -288,7 +290,8 @@ For details, see [references/editing.md](references/editing.md).
   Compounds to XIC Traces goes through Filled Gaps in the sample file. Prefer
   explicit paths, and use `via` to disambiguate.
 - `order=` accepts a single property name. For multi-column sorting, use
-  `query="... ORDER BY A DESC, B"`. `Count` ignores `ORDER BY` and `LIMIT`.
+  `query="... ORDER BY A DESC, B"`. `Count` and `CountConnections` use only
+  filtering conditions and ignore `ORDER BY`, `LIMIT` and `OFFSET`.
 - `ReadMany` runs one query per ID. For large sets of simple IDs, prefer `Read`
   with `query="ID IN (...)"`.
 - Register custom value converters **before** you create `EDS` or `Report`.

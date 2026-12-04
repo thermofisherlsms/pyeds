@@ -85,9 +85,10 @@ def show_entity(eds, entity, samples=0):
             flags.append("ID")
         if col.IsInViewFile:
             flags.append("view")
-        rows.append((col.ColumnName, col.DisplayName, _type_name(col), col.DataPurpose or "", ",".join(flags)))
+        available = bool(dt.IsAvailable and col.IsAvailable)
+        rows.append((col.ColumnName, col.DisplayName, _type_name(col), col.DataPurpose or "", available, ",".join(flags)))
     
-    _print_table(rows, ("Column", "DisplayName", "Type", "DataPurpose", "Flags"))
+    _print_table(rows, ("Column", "DisplayName", "Type", "DataPurpose", "Available", "Flags"))
     print()
     
     rows = []

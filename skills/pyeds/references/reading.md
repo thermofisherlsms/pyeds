@@ -5,20 +5,23 @@
 ```python
 import pyeds
 
-with pyeds.EDS("data.cdResult") as eds:      # opens the result and, if present, its view file
+with pyeds.EDS("data.cdResult") as eds:      # opens a connection for reading
     print(eds.Report.Path, eds.Report.HasViewFile())
 ```
 
-`EDS(path)` only stores the path. The file is opened by `with` (or `Open()` and
-closed by `Close()`). One `EDS` instance can be reused in several `with` blocks.
-Use `with eds, review:` to open an `EDS` and a `Review` together.
+`EDS(path)` constructs a `Report`, temporarily opens the file to load its schema,
+and closes that initial connection. Schema metadata is available immediately
+after construction. Entering `with` (or calling `Open()`) reopens the connection
+for queries; leaving the block (or calling `Close()`) closes it. One `EDS`
+instance can be reused in several `with` blocks. Use `with eds, review:` to open
+an `EDS` and a `Review` together.
 
 ## Method reference
 
 | Method | Returns | Notes |
 | --- | --- | --- |
-| `Count(entity, query=None)` | `int` | Number of matching items. |
-| `CountConnections(entity1, entity2, query=None)` | `int` | Number of link rows between two entities. |
+| `Count(entity, query=None)` | `int` | Number of matching items. Ignores query sorting and paging. |
+| `CountConnections(entity1, entity2, query=None)` | `int` | Number of matching link rows between two entities. Ignores query sorting and paging. |
 | `Read(entity, query=None, properties=None, exclude=None, order=None, desc=False, limit=None, offset=0)` | generator of `EntityItem` | Main reading method. |
 | `ReadConnected(entity, parent, query=None, properties=None, exclude=None, order=None, desc=False, limit=None, offset=0)` | generator of `EntityItem` | Items of `entity` connected to the `parent` item. Connection properties are merged into each item. |
 | `ReadHierarchy(path, parent=None, keep=None, queries=None, properties=None, excludes=None, orders=None, descs=None, limits=None, offsets=None)` | generator of `EntityItem` with `Children` | Multi-level tree along `path`. |
@@ -255,7 +258,9 @@ Rules and limits:
 - For `ReadConnected` and `ReadHierarchy`, the queries can also use connection
   properties, for example `MzLibraryMatchFactor > 90`.
 - `ORDER BY`, `LIMIT` and `OFFSET` inside the query override the `order`, `desc`,
-  `limit` and `offset` arguments. `Count` ignores them.
+  `limit` and `offset` arguments. `Count` and `CountConnections` use only the
+  filtering conditions and ignore all three clauses, including their sorting
+  columns. The complete query must still have valid syntax.
 - Double quotes work the same way as single quotes.
 
 Examples:

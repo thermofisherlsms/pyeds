@@ -126,8 +126,9 @@ with pyeds.EDS("data.cdResult") as eds:
   returns new tables or columns to Discoverer.
 - `Check`, `Tag`, `Tagged` and `ClearTags` raise `ValueError("... is not
   checkable/taggable!")` if the item has no `Checked` or `Tags` property. Either
-  the property wasn't read or the entity doesn't support it. Check with
-  `item.Type.HasColumn("Tags")`.
+  the property wasn't read or the entity doesn't support it. Check loaded
+  properties with `item.HasProperty("Tags")` or `item.HasProperty("Checked")`
+  before calling the corresponding methods.
 - `Update` raises `ValueError` if the items aren't all of the same entity type,
   if a property isn't one of the item's real properties, if IDs are missing or
   not unique (deduplicate connected items first), or if the view file is missing
