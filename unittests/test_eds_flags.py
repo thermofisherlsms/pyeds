@@ -2,6 +2,7 @@
 
 import sqlite3
 import unittest
+from contextlib import closing
 import pyeds
 
 
@@ -32,6 +33,51 @@ class TestCase(unittest.TestCase):
         self.assertEqual(self._read_flags("Flags NOT CONTAINS 0"), [1, 2, 3, 6, 7])
         self.assertEqual(self._read_flags("Flags CONTAINS 9223372036854775807"), [])
         self.assertEqual(self._read_flags("Flags CONTAINS -9223372036854775808"), [])
+    
+    
+    def test_contains_high_bits(self):
+        """Tests whether flags queries match high bits."""
+        
+        high_bit = 1 << 40
+        combined = high_bit | 2
+        maximum = (1 << 63) - 1
+        flags = (None, 0, 2, high_bit, combined, maximum)
+        
+        # check a high bit
+        self.assertEqual(self._read_flags("Flags CONTAINS %d" % high_bit, flags=flags), [high_bit, combined, maximum])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS %d" % high_bit, flags=flags), [0, 2])
+        
+        # check a combined mask
+        self.assertEqual(self._read_flags("Flags CONTAINS %d" % combined, flags=flags), [combined, maximum])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS %d" % combined, flags=flags), [0, 2, high_bit])
+        
+        # check the maximum mask
+        self.assertEqual(self._read_flags("Flags CONTAINS %d" % maximum, flags=flags), [maximum])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS %d" % maximum, flags=flags), [0, 2, high_bit, combined])
+    
+    
+    def test_contains_negative(self):
+        """Tests whether flags queries match negative values and masks."""
+        
+        minimum = -(1 << 63)
+        combined = minimum | 2
+        flags = (None, minimum, combined, -2, -1, 0, 1, 2)
+        
+        # check the sign bit
+        self.assertEqual(self._read_flags("Flags CONTAINS %d" % minimum, flags=flags), [minimum, combined, -2, -1])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS %d" % minimum, flags=flags), [0, 1, 2])
+        
+        # check a combined mask
+        self.assertEqual(self._read_flags("Flags CONTAINS %d" % combined, flags=flags), [combined, -2, -1])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS %d" % combined, flags=flags), [minimum, 0, 1, 2])
+        
+        # check all bits
+        self.assertEqual(self._read_flags("Flags CONTAINS -1", flags=flags), [-1])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS -1", flags=flags), [minimum, combined, -2, 0, 1, 2])
+        
+        # check a positive mask against negative values
+        self.assertEqual(self._read_flags("Flags CONTAINS 2", flags=flags), [combined, -2, -1, 2])
+        self.assertEqual(self._read_flags("Flags NOT CONTAINS 2", flags=flags), [minimum, 0, 1])
     
     
     def test_contains_composed(self):
@@ -97,18 +143,18 @@ class TestCase(unittest.TestCase):
             self.assertEqual(sorted(item.IDs for item in items), sorted(expected))
     
     
-    def _read_flags(self, query, names=None):
+    def _read_flags(self, query, names=None, flags=(None, 0, 1, 2, 3, 6, 7)):
         """Runs a parsed query against integer flags."""
         
         # parse query
         parsed = pyeds.eds.EDSQuery(query).parse(names)
         
         # test on DB in memory
-        with sqlite3.connect(":memory:") as db:
+        with closing(sqlite3.connect(":memory:")) as db:
             
             # init DB
             db.execute("CREATE TABLE data (Flags INTEGER)")
-            db.executemany("INSERT INTO data VALUES (?)", [(None,), (0,), (1,), (2,), (3,), (6,), (7,)])
+            db.executemany("INSERT INTO data VALUES (?)", [(flag,) for flag in flags])
             
             # execute the generated SQL with its original parameter types
             order = parsed['orderby'] or "ORDER BY Flags"
