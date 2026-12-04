@@ -99,6 +99,23 @@ class Query(object):
         return self._tree
     
     
+    def exclude(self, *rules):
+        """Excludes given rules branches from current tree."""
+        
+        # check tree
+        if not self._tree or not rules:
+            return
+        
+        # trim the tree
+        rules = set(rules)
+        pending = [self._tree]
+        
+        while pending:
+            branch = pending.pop()
+            branch[:] = [n for n in branch if not isinstance(n, list) or not n or n[0] not in rules]
+            pending.extend(n for n in branch if isinstance(n, list))
+    
+    
     def extract(self, rule):
         """
         Extracts values for given rule.

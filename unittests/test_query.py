@@ -288,7 +288,42 @@ class TestCase(unittest.TestCase):
         self.assertEqual(query['limit'], "")
     
     
-    def test_extract_columns(self):
+    def test_exclude(self):
+        """Tests whether EDSQuery excludes sorting and paging."""
+        
+        query = pyeds.eds.EDSQuery("(Column1 = 1 OR Column2 = 'ORDER BY LIMIT OFFSET') ORDER BY Column3 DESC LIMIT 2 OFFSET 3")
+        query.exclude("orderby")
+        parsed = query.parse()
+        
+        self.assertEqual(query.extract("orderby"), [])
+        self.assertEqual(parsed['constraint'], "( Column1 = ? OR Column2 = ? )")
+        self.assertEqual(parsed['values'], ['1', 'ORDER BY LIMIT OFFSET'])
+        self.assertEqual(parsed['orderby'], "")
+        self.assertEqual(parsed['limit'], "LIMIT 2 OFFSET 3")
+
+        query = pyeds.eds.EDSQuery("(Column1 = 1 OR Column2 = 'ORDER BY LIMIT OFFSET') ORDER BY Column3 DESC LIMIT 2 OFFSET 3")
+        query.exclude("limit")
+        parsed = query.parse()
+        
+        self.assertEqual(query.extract("limit"), [])
+        self.assertEqual(parsed['constraint'], "( Column1 = ? OR Column2 = ? )")
+        self.assertEqual(parsed['values'], ['1', 'ORDER BY LIMIT OFFSET'])
+        self.assertEqual(parsed['orderby'], "ORDER BY Column3 DESC")
+        self.assertEqual(parsed['limit'], "")
+
+        query = pyeds.eds.EDSQuery("(Column1 = 1 OR Column2 = 'ORDER BY LIMIT OFFSET') ORDER BY Column3 DESC LIMIT 2 OFFSET 3")
+        query.exclude("orderby", "limit")
+        parsed = query.parse()
+        
+        self.assertEqual(query.extract("orderby"), [])
+        self.assertEqual(query.extract("limit"), [])
+        self.assertEqual(parsed['constraint'], "( Column1 = ? OR Column2 = ? )")
+        self.assertEqual(parsed['values'], ['1', 'ORDER BY LIMIT OFFSET'])
+        self.assertEqual(parsed['orderby'], "")
+        self.assertEqual(parsed['limit'], "")
+    
+    
+    def test_extract(self):
         """Tests whether EDSQuery extracts columns correctly."""
         
         query = pyeds.eds.EDSQuery("Name != ''")

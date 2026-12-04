@@ -60,7 +60,7 @@ class Grammar(object):
         return "%s(%s)" % (self.__class__.__name__, self.__str__())
     
     
-    def parse(self, text, rule, exclude=()):
+    def parse(self, text, rule):
         """
         Parses given text into an expression tree according to specific top rule.
         
@@ -72,9 +72,6 @@ class Grammar(object):
                 Name of the rule to be applied at first. Typically this is the
                 most parent rule combining all the detailed rules. The rule must
                 exists inside grammar.
-            
-            exclude: (str,)
-                Rules to remove, including their descendants.
         
         Returns:
             hierarchical list
@@ -92,13 +89,12 @@ class Grammar(object):
         # parse text
         while text:
             
-            result = self._parse(text, rule, exclude)
+            result = self._parse(text, rule)
             if result is None:
                 return None
             
-            node, text = result
-            if node is not None:
-                parsed.append(node)
+            parsed.append(result[0])
+            text = result[1]
         
         # return parsed tree
         return parsed
@@ -204,7 +200,7 @@ class Grammar(object):
         return values
     
     
-    def _parse(self, text, rule, exclude):
+    def _parse(self, text, rule):
         """Parses text using given rule."""
         
         # match rule to text
@@ -212,21 +208,22 @@ class Grammar(object):
             
             # try all rule alternatives
             for alt in self._rules[rule]:
-                children = []
+                tree = []
                 remainder = text
                 
+                # match each rule element
                 for elm in alt:
-                    result = self._parse(remainder, elm, exclude)
+                    result = self._parse(remainder, elm)
                     if result is None:
+                        tree = None
                         break
                     
-                    node, remainder = result
-                    if node is not None:
-                        children.append(node)
+                    tree.append(result[0])
+                    remainder = result[1]
                 
-                else:
-                    node = None if rule in exclude else [rule] + children
-                    return node, remainder
+                # return matched tree and remainder
+                if tree is not None:
+                    return [rule]+tree, remainder 
             
             return None
         
