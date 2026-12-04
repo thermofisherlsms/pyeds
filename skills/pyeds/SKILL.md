@@ -73,8 +73,8 @@ and `data.pdResult` stand for user-supplied files; no sample databases are bundl
 2. **Use context managers:** `with pyeds.EDS(path) as eds:`.
 3. **Push work into the database.** Filter with `query`, sort with `order` and
    `desc`, and page with `limit` and `offset` instead of filtering in Python.
-   For `Count` and `CountConnections`, pass only filtering conditions in
-   `query`; it must not contain `ORDER BY`, `LIMIT` or `OFFSET` clauses.
+   `Count` and `CountConnections` apply only the filtering conditions in
+   `query`; `ORDER BY`, `LIMIT` and `OFFSET` clauses are ignored when counting.
 4. **Read only what you need.** Use `properties=[...]` (IDs are added
    automatically), `properties=[]` for IDs only, or `exclude=[...]` to skip
    heavy binary columns such as `Spectrum`, `Trace`, `PeakModel`, `MolStructure`
@@ -91,7 +91,7 @@ import pyeds
 
 with pyeds.EDS("data.cdResult") as eds:
 
-    # count (optionally filtered; no ORDER BY, LIMIT or OFFSET clauses)
+    # count (optionally filtered; ORDER BY, LIMIT and OFFSET are ignored)
     n_all = eds.Count("ConsolidatedUnknownCompoundItem")
     n_named = eds.Count("ConsolidatedUnknownCompoundItem", query="Name IS NOT NULL AND Name != ''")
 
@@ -292,9 +292,8 @@ For details, see [references/editing.md](references/editing.md).
   Compounds to XIC Traces goes through Filled Gaps in the sample file. Prefer
   explicit paths, and use `via` to disambiguate.
 - `order=` accepts a single property name. For multi-column sorting, use
-  `query="... ORDER BY A DESC, B"` in reads. Before reusing a read query for
-  `Count` or `CountConnections`, remove any `ORDER BY`, `LIMIT` and `OFFSET`
-  clauses.
+  `query="... ORDER BY A DESC, B"` in reads. `Count` and `CountConnections`
+  ignore `ORDER BY`, `LIMIT` and `OFFSET` clauses when reusing a read query.
 - `ReadMany` runs one query per ID. For large sets of simple IDs, prefer `Read`
   with `query="ID IN (...)"`.
 - Register custom value converters **before** you create `EDS` or `Report`.

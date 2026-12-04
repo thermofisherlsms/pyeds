@@ -145,15 +145,18 @@ class EDS(object):
                 Data type name.
             
             query: str or None
-                Items filter. Avoid ORDER BY, LIMIT or OFFSET.
+                Items filter. ORDER BY, LIMIT and OFFSET clauses are ignored.
         
         Returns:
             int
                 Number of items.
         """
         
-        # make query
+        # make clean query
         query = self._get_query(query)
+        if query is not None:
+            query.exclude('orderby')
+            query.exclude('limit')
         
         # get data type
         data_type = self._report.GetDataType(entity)
@@ -174,15 +177,19 @@ class EDS(object):
                 Data type name.
             
             query: str or None
-                Connection properties filter. Avoid ORDER BY, LIMIT or OFFSET.
+                Connection properties filter. ORDER BY, LIMIT and OFFSET
+                clauses are ignored.
         
         Returns:
             int
                 Number of connections.
         """
         
-        # make query
+        # make clean query
         query = self._get_query(query)
+        if query is not None:
+            query.exclude('orderby')
+            query.exclude('limit')
         
         # get data type
         data_type1 = self._report.GetDataType(entity1)
@@ -623,7 +630,7 @@ class EDS(object):
         
         # get columns
         columns, names, ambiguous = self._get_columns(None, None, query, data_type)
-        if not query:
+        if query is None:
             columns = []
         
         # attach view file
@@ -1216,12 +1223,6 @@ class EDS(object):
         
         # extract query columns
         if query is not None:
-            
-            # init query
-            if not isinstance(query, EDSQuery):
-                query = EDSQuery(query)
-            
-            # extract columns
             for parts in query.extract("column"):
                 name = parts[0] if len(parts) == 1 else parts[1]
                 queried.add(name)
@@ -1415,12 +1416,8 @@ class EDS(object):
         """Finalizes SQL query by adding conditions, sorting and range."""
         
         # check query
-        if not query:
+        if query is None:
             return sql, values
-        
-        # init query
-        if not isinstance(query, EDSQuery):
-            query = EDSQuery(query)
         
         # parse query
         parsed = query.parse(names)
