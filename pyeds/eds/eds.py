@@ -145,7 +145,7 @@ class EDS(object):
                 Data type name.
             
             query: str or None
-                Items filter.
+                Items filter. Avoid ORDER BY, LIMIT or OFFSET.
         
         Returns:
             int
@@ -171,7 +171,7 @@ class EDS(object):
                 Data type name.
             
             query: str or None
-                Connection properties filter.
+                Connection properties filter. Avoid ORDER BY, LIMIT or OFFSET.
         
         Returns:
             int
