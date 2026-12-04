@@ -25,9 +25,12 @@ models and so on) into Python objects.
 | Custom HTML cell rendering | `@pyeds.review.register(tag)` |
 
 Use a Python environment with this PyEDS library installed. The PyPI package
-named `pyeds` is a different project. PyEDS requires Python 3.6+ and NumPy.
-Matplotlib (spectrum and trace images in Review) and RDKit (structure images)
-are optional.
+named `pyeds` is a different project. PyEDS requires Python 3.6+, NumPy and,
+in the current library version, Matplotlib. `import pyeds` eagerly imports the
+Review plotting module, so Matplotlib is required even for `EDS` or `Report`
+metadata reads. The package currently declares only NumPy as an installation
+dependency; if Matplotlib is missing, install it in the same Python environment
+with `python -m pip install matplotlib`. RDKit (structure images) is optional.
 
 Resolve bundled resources relative to the directory containing this installed
 `SKILL.md`, independently of the current working directory. In commands below,
@@ -298,9 +301,11 @@ For details, see [references/editing.md](references/editing.md).
   with `query="ID IN (...)"`.
 - Register custom value converters **before** you create `EDS` or `Report`.
   Register custom cell converters before you create `Review`.
-- `Review.Show()` and `Summary.Show()` write HTML and open a browser. To write
-  HTML only, use `with review:` with `Insert*` calls, or the `with Summary(...)`
-  builder. The `folder=` argument sets the output folder.
+- `Review.Show()` finalizes an open report and opens its HTML in a browser.
+  Create the report first with `with review:` and `Insert*` calls, or with
+  explicit `Open()`/`Close()` calls. For HTML output only, omit `Review.Show()`.
+  Use the `with Summary(...)` builder for Summary HTML without opening a
+  browser. The `folder=` argument sets the output folder.
 - On a Windows console, printing compound names can raise `UnicodeEncodeError`.
   Set `PYTHONIOENCODING=utf-8` or write to a UTF-8 file.
 

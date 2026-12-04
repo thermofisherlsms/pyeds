@@ -40,7 +40,9 @@ Open your agent in the target project and ask it to use the skill. For example:
 
 > Use the pyeds skill to inspect data.cdResult and list the available entities and properties.
 
-> Use the pyeds skill to export all compounds with an mzCloud match to CSV, including their names and retention times.
+> Use the pyeds skill to analyze data.cdResult and export all compounds with an mzCloud match to CSV, including their names and retention times.
+
+> Use the pyeds skill to analyze data.cdResult and create a PDF report showing processing workflow schema, including table of all node parameters.
 
 Provide the result file path and the output you need. Keep any companion `<file>View` file alongside the result
 file so that checks and tags are available. For saving your edits, the skill describes the backup and update

@@ -121,8 +121,8 @@ review.Show()
 
 - [Python 3.6+](https://www.python.org)
 - [Numpy](https://pypi.org/project/numpy/)
+- [Matplotlib](https://pypi.org/project/matplotlib/)
 - [[RDKit]](https://www.rdkit.org/) (Optional, used to display MOL structures.)
-- [[Matplotlib]](https://pypi.org/project/matplotlib/) (Optional, used to display spectra and traces.)
 
 
 ## Installation
