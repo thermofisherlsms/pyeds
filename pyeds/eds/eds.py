@@ -152,6 +152,9 @@ class EDS(object):
                 Number of items.
         """
         
+        # make query
+        query = self._get_query(query)
+        
         # get data type
         data_type = self._report.GetDataType(entity)
         
@@ -177,6 +180,9 @@ class EDS(object):
             int
                 Number of connections.
         """
+        
+        # make query
+        query = self._get_query(query)
         
         # get data type
         data_type1 = self._report.GetDataType(entity1)
@@ -1166,7 +1172,7 @@ class EDS(object):
         self._report.ExecuteMany(sql, values)
     
     
-    def _get_query(self, query, order, desc, limit, offset):
+    def _get_query(self, query, order=None, desc=None, limit=None, offset=None):
         """Gets query including order and limit."""
         
         # init query
